@@ -1,0 +1,3611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Expense Studio</title>
+
+  <!-- PWA Meta Tags (Android, iOS & Desktop Standalone App Support) -->
+  <meta name="theme-color" id="themeColorMeta" content="#eef2f8">
+  <meta name="description" content="Personal expense splitter with GST/tip, smart rounding, instant UPI QR codes & PNG receipts.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Expense Studio">
+  <link id="appleTouchIcon" rel="apple-touch-icon" href="">
+  <link id="pwaManifestLink" rel="manifest" href="">
+
+  <!-- Custom Expense Studio Inline SVG Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23232938'/%3E%3Cstop offset='100%25' stop-color='%230b0e14'/%3E%3C/linearGradient%3E%3ClinearGradient id='a' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236ee7c8'/%3E%3Cstop offset='100%25' stop-color='%23818cf8'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='18' fill='url(%23g)'/%3E%3Crect x='14' y='18' width='15' height='28' rx='7.5' fill='%23ffffff'/%3E%3Crect x='35' y='18' width='15' height='12' rx='6' fill='url(%23a)'/%3E%3Crect x='35' y='34' width='15' height='12' rx='6' fill='rgba(255,255,255,0.88)'/%3E%3C/svg%3E">
+
+  <!-- Plus Jakarta Sans Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- QRious Library for Reliable Offline/Online QR Generation -->
+  <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
+
+  <style>
+    :root {
+      --bg-top: #eef2f8;
+      --bg-bottom: #dde4f0;
+      --card-bg-1: #ffffff;
+      --card-bg-2: #f4f7fc;
+      --card-border: rgba(255, 255, 255, 0.96);
+      --card-rim: #cfd9e8;
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #64748b;
+      --input-bg: #eef2f8;
+      --input-border: rgba(203, 213, 225, 0.85);
+      --accent: #635bff;
+      --accent-soft: rgba(99, 91, 255, 0.14);
+      --danger: #dc2626;
+      --success: #059669;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 28px 16px 96px;
+      color: var(--text-primary);
+      background:
+        radial-gradient(circle at 14% 12%, rgba(255, 255, 255, 0.92) 0%, transparent 42%),
+        radial-gradient(circle at 86% 85%, rgba(199, 210, 254, 0.42) 0%, transparent 45%),
+        linear-gradient(155deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      transition: background 0.35s ease, color 0.3s ease;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 490px;
+      position: relative;
+    }
+
+    .view-hidden {
+      display: none !important;
+    }
+
+    .view-enter {
+      animation: viewSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes viewSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.988);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* =========================================================
+       MAIN 3D EXTRUDED WHITE CERAMIC SLAB
+       ========================================================= */
+    .app-card {
+      background: linear-gradient(155deg, var(--card-bg-1) 0%, var(--card-bg-2) 100%);
+      border-radius: 30px;
+      padding: 28px 26px 30px;
+      border: 1.5px solid var(--card-border);
+      box-shadow:
+        inset 0 2px 3px #ffffff,
+        0 5px 0 var(--card-rim),
+        0 26px 56px -14px rgba(15, 23, 42, 0.16),
+        0 8px 20px -6px rgba(15, 23, 42, 0.08);
+      transition: background 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+
+    /* =========================================================
+       HEADER, ANIMATED LOGO & CURRENCY SWITCHER
+       ========================================================= */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .brand-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 15px;
+      background: linear-gradient(145deg, #252c3d 0%, #0b0e14 100%);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.25),
+        0 3px 0 #05070a,
+        0 10px 20px -6px rgba(15, 23, 42, 0.38);
+      animation: logoFloat 4s ease-in-out infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes logoFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-2.5px); }
+    }
+
+    .brand-logo .bar-top {
+      animation: logoSplitTop 3.4s ease-in-out infinite;
+    }
+
+    .brand-logo .bar-bottom {
+      animation: logoSplitBottom 3.4s ease-in-out infinite;
+    }
+
+    @keyframes logoSplitTop {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-1.2px); }
+    }
+
+    @keyframes logoSplitBottom {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(1.2px); }
+    }
+
+    .brand-text-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .brand-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      color: var(--text-primary);
+      margin: 0;
+    }
+
+    .brand-tagline {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 0.01em;
+    }
+
+    .currency-pills {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--input-bg);
+      border: 1px solid rgba(203, 213, 225, 0.75);
+      box-shadow:
+        inset 0 2px 4px rgba(15, 23, 42, 0.08),
+        0 1px 0 #ffffff;
+      gap: 2px;
+    }
+
+    .currency-btn {
+      width: 32px;
+      height: 28px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .currency-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .currency-btn.active {
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5fb 100%);
+      color: var(--text-primary);
+      box-shadow:
+        0 2px 6px rgba(15, 23, 42, 0.12),
+        inset 0 1px 0 #ffffff;
+    }
+
+    .subtitle {
+      margin: 0 0 20px 0;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    /* =========================================================
+       FORM FIELDS & RECESSED TACTILE INPUTS
+       ========================================================= */
+    .field-group {
+      margin-bottom: 16px;
+    }
+
+    .field-row-2 {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 7px;
+      letter-spacing: 0.01em;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="email"],
+    input[type="password"] {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+      background: var(--input-bg);
+      border: 1.5px solid var(--input-border);
+      border-radius: 15px;
+      box-shadow:
+        inset 0 2px 5px rgba(15, 23, 42, 0.07),
+        0 1px 0 #ffffff;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    input:focus {
+      outline: none;
+      background: #ffffff;
+      border-color: var(--accent);
+      box-shadow:
+        0 0 0 4px var(--accent-soft),
+        inset 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    /* =========================================================
+       3D PILL CONTROLS (TAX, SPLIT MODE, ROUNDING)
+       ========================================================= */
+    .section-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .section-header-row label {
+      margin-bottom: 0;
+    }
+
+    .live-total-chip {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #4338ca;
+      background: linear-gradient(135deg, #e0e7ff 0%, #ede9fe 100%);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 2px 6px rgba(99, 91, 255, 0.14);
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .tax-pill {
+      flex: 1;
+      min-width: 56px;
+      padding: 9px 10px;
+      border-radius: 13px;
+      border: 1px solid rgba(203, 213, 225, 0.85);
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5fb 100%);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow:
+        inset 0 1px 0 #ffffff,
+        0 2px 0 #d5dfec,
+        0 4px 10px -4px rgba(15, 23, 42, 0.12);
+      transition: all 0.16s ease;
+    }
+
+    .tax-pill:hover {
+      transform: translateY(-1px);
+      color: var(--text-primary);
+    }
+
+    .tax-pill.active {
+      color: #ffffff;
+      border-color: #1e2432;
+      background: linear-gradient(180deg, #272e3f 0%, #0d1017 100%);
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.25),
+        0 2px 0 #05070a,
+        0 8px 16px -6px rgba(15, 23, 42, 0.42);
+    }
+
+    .custom-tax-wrap {
+      margin-top: 9px;
+      display: none;
+    }
+
+    .custom-tax-wrap.visible {
+      display: block;
+    }
+
+    .segmented-track {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+      padding: 4px;
+      border-radius: 15px;
+      background: var(--input-bg);
+      border: 1px solid rgba(203, 213, 225, 0.8);
+      box-shadow:
+        inset 0 2px 5px rgba(15, 23, 42, 0.08),
+        0 1px 0 #ffffff;
+    }
+
+    .segmented-track.cols-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .seg-btn {
+      border: none;
+      border-radius: 11px;
+      padding: 9px 10px;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .seg-btn.active {
+      background: linear-gradient(180deg, #ffffff 0%, #f3f6fc 100%);
+      color: var(--text-primary);
+      box-shadow:
+        0 2px 8px rgba(15, 23, 42, 0.12),
+        inset 0 1px 0 #ffffff;
+    }
+
+    /* =========================================================
+       CUSTOM SPLIT PANEL
+       ========================================================= */
+    .custom-split-panel {
+      display: none;
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 18px;
+      background: rgba(248, 250, 252, 0.9);
+      border: 1px solid rgba(203, 213, 225, 0.78);
+      box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.9);
+    }
+
+    .custom-split-panel.visible {
+      display: block;
+    }
+
+    .custom-panel-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .mini-pill-btn {
+      border: 1px solid rgba(203, 213, 225, 0.9);
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5fb 100%);
+      color: var(--text-secondary);
+      border-radius: 999px;
+      padding: 6px 11px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.08);
+      transition: all 0.15s ease;
+    }
+
+    .mini-pill-btn:hover {
+      color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .custom-people-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .custom-person-row {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .custom-person-row input {
+      padding: 9px 11px;
+      font-size: 13.5px;
+      border-radius: 12px;
+    }
+
+    .allocation-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: var(--text-secondary);
+    }
+
+    .allocation-bar.ok {
+      background: rgba(16, 185, 129, 0.14);
+      color: #047857;
+    }
+
+    .allocation-bar.warn {
+      background: rgba(245, 158, 11, 0.16);
+      color: #b45309;
+    }
+
+    .allocation-bar.err {
+      background: rgba(239, 68, 68, 0.14);
+      color: #b91c1c;
+    }
+
+    /* =========================================================
+       COLLAPSIBLE UPI DETAILS PANEL
+       ========================================================= */
+    .upi-collapsible {
+      margin-bottom: 18px;
+      border-radius: 18px;
+      background: rgba(248, 250, 252, 0.85);
+      border: 1px solid rgba(203, 213, 225, 0.8);
+      overflow: hidden;
+    }
+
+    .upi-collapse-trigger {
+      width: 100%;
+      padding: 12px 14px;
+      border: none;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .upi-trigger-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .upi-status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #94a3b8;
+    }
+
+    .upi-status-dot.ready {
+      background: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
+    }
+
+    .upi-chevron {
+      transition: transform 0.2s ease;
+    }
+
+    .upi-collapsible.open .upi-chevron {
+      transform: rotate(180deg);
+    }
+
+    .upi-collapse-body {
+      display: none;
+      padding: 0 14px 14px;
+      gap: 10px;
+      flex-direction: column;
+    }
+
+    .upi-collapsible.open .upi-collapse-body {
+      display: flex;
+    }
+
+    /* =========================================================
+       PRIMARY 3D GLOSSY OBSIDIAN CTA BUTTON
+       ========================================================= */
+    .cta-btn {
+      width: 100%;
+      padding: 15px 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: linear-gradient(180deg, #272e3f 0%, #0b0e14 100%);
+      color: #ffffff;
+      font-size: 15.5px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.24),
+        0 4px 0 #040508,
+        0 16px 28px -8px rgba(15, 23, 42, 0.44);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .cta-btn:hover {
+      transform: translateY(-2px);
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.28),
+        0 6px 0 #040508,
+        0 20px 32px -8px rgba(15, 23, 42, 0.52);
+    }
+
+    .cta-btn:active {
+      transform: translateY(2px);
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.18),
+        0 2px 0 #040508,
+        0 8px 16px -6px rgba(15, 23, 42, 0.4);
+    }
+
+    .error-msg {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 13px;
+      border-radius: 13px;
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.26);
+      color: var(--danger);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    /* =========================================================
+       MINT-TO-LAVENDER FLOATING KPI RESULT CARD
+       ========================================================= */
+    .result-box {
+      margin-top: 22px;
+      padding: 22px 18px 20px;
+      border-radius: 24px;
+      text-align: center;
+      background: linear-gradient(135deg, #d1fae5 0%, #dbeafe 46%, #e9d5ff 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.92);
+      box-shadow:
+        inset 0 2px 4px rgba(255, 255, 255, 0.88),
+        0 4px 0 rgba(196, 181, 253, 0.65),
+        0 20px 38px -12px rgba(99, 91, 255, 0.24);
+    }
+
+    .result-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 4px;
+    }
+
+    .result-amount {
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      color: #0b0e14;
+      line-height: 1.1;
+    }
+
+    .result-note {
+      margin-top: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .surplus-badge {
+      display: none;
+      margin: 10px auto 0;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      color: #047857;
+      font-size: 11.5px;
+      font-weight: 800;
+      width: fit-content;
+    }
+
+    .surplus-badge.visible {
+      display: inline-block;
+    }
+
+    .custom-result-breakdown {
+      display: none;
+      margin-top: 14px;
+      text-align: left;
+      background: rgba(255, 255, 255, 0.72);
+      border-radius: 16px;
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      gap: 6px;
+      flex-direction: column;
+    }
+
+    .custom-result-breakdown.visible {
+      display: flex;
+    }
+
+    .breakdown-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      padding: 4px 2px;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.35);
+    }
+
+    .breakdown-row:last-child {
+      border-bottom: none;
+    }
+
+    /* Action Pills Row (Copy, WhatsApp, Save Receipt PNG) */
+    .result-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .action-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5fb 100%);
+      color: #0f172a;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      box-shadow:
+        inset 0 1px 0 #ffffff,
+        0 2px 0 #cbd5e1,
+        0 8px 16px -6px rgba(15, 23, 42, 0.14);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .action-pill:hover {
+      transform: translateY(-1.5px);
+      box-shadow:
+        inset 0 1px 0 #ffffff,
+        0 3px 0 #cbd5e1,
+        0 12px 20px -6px rgba(15, 23, 42, 0.2);
+    }
+
+    .action-pill:active {
+      transform: translateY(1px);
+    }
+
+    .action-pill.whatsapp-pill {
+      color: #047857;
+    }
+
+    /* =========================================================
+       UPI PAY & QR SUB-CARD
+       ========================================================= */
+    .upi-card {
+      display: none;
+      margin-top: 16px;
+      padding: 18px 16px 16px;
+      border-radius: 20px;
+      background: linear-gradient(155deg, #ffffff 0%, #f5f8fd 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.98);
+      box-shadow:
+        inset 0 2px 3px #ffffff,
+        0 3px 0 #d5dfec,
+        0 14px 26px -10px rgba(15, 23, 42, 0.14);
+      text-align: center;
+    }
+
+    .upi-card.visible {
+      display: block;
+    }
+
+    .upi-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 7px;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+    }
+
+    .upi-person-pills {
+      display: none;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .upi-person-pills.visible {
+      display: flex;
+    }
+
+    .upi-person-pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #475569;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .upi-person-pill.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+
+    .qr-frame {
+      width: 184px;
+      height: 184px;
+      margin: 0 auto 12px;
+      padding: 12px;
+      border-radius: 20px;
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      box-shadow:
+        0 10px 22px -8px rgba(15, 23, 42, 0.14),
+        inset 0 1px 0 #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .qr-frame.pulse-highlight {
+      box-shadow: 0 0 0 4px rgba(99, 91, 255, 0.32), 0 14px 28px -8px rgba(99, 91, 255, 0.35);
+      transform: scale(1.03);
+    }
+
+    .qr-frame canvas {
+      display: block;
+      width: 160px;
+      height: 160px;
+      border-radius: 8px;
+    }
+
+    .upi-pay-summary {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .upi-pay-sub {
+      margin-top: 3px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .upi-currency-note {
+      display: none;
+      margin-top: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #b45309;
+      background: rgba(245, 158, 11, 0.12);
+      padding: 5px 10px;
+      border-radius: 10px;
+    }
+
+    .upi-currency-note.visible {
+      display: inline-block;
+    }
+
+    .upi-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 9px;
+      margin-top: 13px;
+    }
+
+    .upi-pay-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: linear-gradient(180deg, #272e3f 0%, #0b0e14 100%);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.24),
+        0 3px 0 #040508,
+        0 10px 20px -6px rgba(15, 23, 42, 0.42);
+      transition: transform 0.15s ease;
+    }
+
+    .upi-pay-link:hover {
+      transform: translateY(-1.5px);
+    }
+
+    .upi-inline-feedback {
+      margin-top: 9px;
+      min-height: 16px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--success);
+    }
+
+    /* =========================================================
+       RECENT SPLITS HISTORY
+       ========================================================= */
+    .history-section {
+      margin-top: 24px;
+    }
+
+    .history-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding: 0 4px;
+    }
+
+    .history-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .history-tile {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 15px;
+      border-radius: 18px;
+      background: linear-gradient(155deg, #ffffff 0%, #f4f7fc 100%);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      box-shadow:
+        inset 0 1.5px 2px #ffffff,
+        0 3px 0 #d5dfec,
+        0 10px 20px -8px rgba(15, 23, 42, 0.12);
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .history-tile:hover {
+      transform: translateY(-2px);
+    }
+
+    .history-meta {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .history-name {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-sub {
+      margin-top: 2px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .history-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .history-amt {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .history-del-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      border: 1px solid rgba(203, 213, 225, 0.85);
+      background: #ffffff;
+      color: #64748b;
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .history-del-btn:hover {
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    .history-empty {
+      text-align: center;
+      padding: 18px 14px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.58);
+      border: 1.5px dashed rgba(148, 163, 184, 0.45);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================
+       ANIMATED SVG ICONS
+       ========================================================= */
+    .svg-icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .icon-copy .copy-front {
+      transition: transform 0.2s ease;
+    }
+
+    .action-pill:hover .icon-copy .copy-front {
+      transform: translate(1.5px, -1.5px);
+    }
+
+    .action-pill:hover .icon-download .dl-arrow {
+      animation: bounceDown 0.7s ease-in-out infinite;
+    }
+
+    @keyframes bounceDown {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(2.2px); }
+    }
+
+    .action-pill:hover .icon-wa .wa-dot-1 { animation: dotPop 0.7s ease-in-out infinite; }
+    .action-pill:hover .icon-wa .wa-dot-2 { animation: dotPop 0.7s ease-in-out 0.14s infinite; }
+    .action-pill:hover .icon-wa .wa-dot-3 { animation: dotPop 0.7s ease-in-out 0.28s infinite; }
+
+    @keyframes dotPop {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
+    }
+
+    .cta-btn:hover .icon-sparkle {
+      animation: spinPulse 1.1s ease-in-out infinite;
+    }
+
+    @keyframes spinPulse {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(22deg) scale(1.12); }
+    }
+
+    .icon-bolt {
+      color: #635bff;
+      animation: boltPulse 2.4s ease-in-out infinite;
+    }
+
+    .upi-pay-link .icon-bolt {
+      color: #ffffff;
+    }
+
+    @keyframes boltPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+
+    .icon-check path {
+      stroke-dasharray: 28;
+      stroke-dashoffset: 28;
+      animation: drawCheck 0.35s ease forwards;
+    }
+
+    @keyframes drawCheck {
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* =========================================================
+       FLOATING BOTTOM-RIGHT ROUND 3D SETTINGS BUTTON & SETTINGS PAGE
+       ========================================================= */
+    .fab-settings-btn {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 70;
+      width: 56px;
+      height: 56px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.96);
+      background: linear-gradient(155deg, #ffffff 0%, #eef2f9 100%);
+      color: #0f172a;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow:
+        inset 0 2px 2px #ffffff,
+        0 4px 0 #cbd5e1,
+        0 18px 32px -8px rgba(15, 23, 42, 0.28);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.25s ease;
+    }
+
+    .fab-settings-btn:hover {
+      transform: translateY(-2px) rotate(18deg);
+    }
+
+    .fab-settings-btn.active {
+      background: linear-gradient(180deg, #272e3f 0%, #0b0e14 100%);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.2);
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.24),
+        0 4px 0 #040508,
+        0 18px 32px -8px rgba(15, 23, 42, 0.45);
+    }
+
+    .settings-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .settings-header h1 {
+      margin: 0 0 4px 0;
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .back-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(203, 213, 225, 0.9);
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5fb 100%);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #d5dfec, 0 8px 16px -6px rgba(15, 23, 42, 0.14);
+    }
+
+    .settings-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .setting-tile {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 18px;
+      border-radius: 20px;
+      background: linear-gradient(155deg, #ffffff 0%, #f4f7fc 100%);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      box-shadow:
+        inset 0 1.5px 2px #ffffff,
+        0 3px 0 #d5dfec,
+        0 10px 20px -8px rgba(15, 23, 42, 0.1);
+    }
+
+    .setting-tile-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 18px;
+      border-radius: 20px;
+      background: linear-gradient(155deg, #ffffff 0%, #f4f7fc 100%);
+      border: 1px solid rgba(255, 255, 255, 0.96);
+      box-shadow:
+        inset 0 1.5px 2px #ffffff,
+        0 3px 0 #d5dfec,
+        0 10px 20px -8px rgba(15, 23, 42, 0.1);
+    }
+
+    .setting-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .setting-desc {
+      margin-top: 2px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    /* Tactile 3D Toggle Switch */
+    .switch-3d {
+      position: relative;
+      display: inline-block;
+      width: 58px;
+      height: 32px;
+      flex-shrink: 0;
+    }
+
+    .switch-3d input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .switch-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: #dbe3f0;
+      box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.18);
+      cursor: pointer;
+      transition: background 0.25s ease;
+    }
+
+    .switch-track::before {
+      content: "";
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      left: 4px;
+      top: 4px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ffffff 0%, #eef2f8 100%);
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.25);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .switch-3d input:checked + .switch-track {
+      background: linear-gradient(135deg, #635bff 0%, #818cf8 100%);
+    }
+
+    .switch-3d input:checked + .switch-track::before {
+      transform: translateX(26px);
+    }
+
+    /* About & Storage Policy Styling */
+    .policy-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .policy-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      background: rgba(16, 185, 129, 0.14);
+      color: #047857;
+      border: 1px solid rgba(16, 185, 129, 0.28);
+    }
+
+    .policy-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 13px 14px;
+      border-radius: 15px;
+      background: rgba(248, 250, 252, 0.88);
+      border: 1px solid rgba(203, 213, 225, 0.65);
+    }
+
+    .policy-block-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .policy-block-text {
+      margin: 0;
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.55;
+      color: var(--text-muted);
+    }
+
+    .cloud-soon-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 13px 14px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(209, 250, 229, 0.72) 0%, rgba(224, 231, 255, 0.78) 55%, rgba(237, 233, 254, 0.78) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      color: #1e293b;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    .cloud-soon-badge {
+      display: inline-block;
+      margin-bottom: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: #111827;
+      color: #ffffff;
+    }
+
+    .settings-note {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      line-height: 1.5;
+      padding: 0 4px;
+    }
+
+    /* =========================================================
+       DESKTOP UPI SCAN MODAL
+       ========================================================= */
+    .upi-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(15, 23, 42, 0.56);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .upi-modal-backdrop.open {
+      display: flex;
+    }
+
+    .upi-modal-card {
+      width: 100%;
+      max-width: 360px;
+      padding: 22px 20px 20px;
+      border-radius: 26px;
+      background: linear-gradient(155deg, #ffffff 0%, #f3f6fb 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.98);
+      box-shadow: 0 28px 60px -12px rgba(15, 23, 42, 0.4);
+      text-align: center;
+    }
+
+    .upi-modal-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin: 0 0 4px 0;
+    }
+
+    .upi-modal-sub {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin: 0 0 14px 0;
+    }
+
+    .upi-modal-qr-frame {
+      width: 228px;
+      height: 228px;
+      margin: 0 auto 14px;
+      padding: 12px;
+      border-radius: 22px;
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .upi-modal-qr-frame canvas {
+      display: block;
+      width: 204px;
+      height: 204px;
+      border-radius: 8px;
+    }
+
+    .upi-modal-meta {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: #eef2f8;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      margin-bottom: 14px;
+    }
+
+    .upi-modal-actions {
+      display: flex;
+      justify-content: center;
+      gap: 9px;
+    }
+
+    /* =========================================================
+       SMART SAVE NOTIFICATION & APP TOAST
+       ========================================================= */
+    .cloud-prompt-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      z-index: 85;
+      width: calc(100% - 32px);
+      max-width: 470px;
+      padding: 16px 18px;
+      border-radius: 22px;
+      background: linear-gradient(145deg, #ffffff 0%, #f3f6fb 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.98);
+      box-shadow:
+        inset 0 2px 3px #ffffff,
+        0 3px 0 #d2dceb,
+        0 24px 48px -12px rgba(15, 23, 42, 0.3);
+      transform: translateX(-50%) translateY(150%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+    }
+
+    .cloud-prompt-toast.visible {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .cloud-prompt-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 13px;
+    }
+
+    .cloud-prompt-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+    }
+
+    .cloud-prompt-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #d1fae5 0%, #e0e7ff 55%, #ede9fe 100%);
+      color: #4338ca;
+      border: 1px solid rgba(255, 255, 255, 0.95);
+    }
+
+    .cloud-prompt-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .cloud-prompt-desc {
+      margin-top: 3px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .cloud-prompt-close {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .cloud-prompt-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 9px;
+    }
+
+    .db-primary-btn {
+      padding: 10px 14px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: linear-gradient(180deg, #272e3f 0%, #0b0e14 100%);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .db-secondary-btn {
+      padding: 10px 14px;
+      border-radius: 13px;
+      border: 1px solid rgba(203, 213, 225, 0.9);
+      background: linear-gradient(180deg, #ffffff 0%, #f1f5fb 100%);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .app-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 26px;
+      z-index: 95;
+      padding: 11px 18px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #272d3a 0%, #0b0e14 100%);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 16px 32px -8px rgba(15, 23, 42, 0.45);
+      transform: translateX(-50%) translateY(120%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+      max-width: calc(100% - 32px);
+      text-align: center;
+    }
+
+    .app-toast.visible {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* =========================================================
+       DARK MODE THEME
+       ========================================================= */
+    body.dark-mode {
+      --bg-top: #0c111d;
+      --bg-bottom: #070a12;
+      --card-bg-1: #161e2e;
+      --card-bg-2: #101725;
+      --card-border: rgba(255, 255, 255, 0.1);
+      --card-rim: #080c14;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --input-bg: #0c1220;
+      --input-border: rgba(255, 255, 255, 0.12);
+      background:
+        radial-gradient(circle at 15% 10%, rgba(99, 91, 255, 0.18) 0%, transparent 40%),
+        radial-gradient(circle at 85% 88%, rgba(16, 185, 129, 0.12) 0%, transparent 45%),
+        linear-gradient(155deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+    }
+
+    body.dark-mode .app-card {
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.08),
+        0 5px 0 #070a11,
+        0 28px 60px -12px rgba(0, 0, 0, 0.72);
+    }
+
+    body.dark-mode input {
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.42);
+    }
+
+    body.dark-mode input:focus {
+      background: #131b2c;
+      border-color: #818cf8;
+    }
+
+    body.dark-mode .currency-pills,
+    body.dark-mode .segmented-track {
+      background: #0c1220;
+      border-color: rgba(255, 255, 255, 0.1);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    body.dark-mode .currency-btn.active,
+    body.dark-mode .seg-btn.active {
+      background: linear-gradient(180deg, #273248 0%, #1b2436 100%);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    body.dark-mode .tax-pill {
+      background: linear-gradient(180deg, #212a3d 0%, #161e2e 100%);
+      border-color: rgba(255, 255, 255, 0.1);
+      color: #cbd5e1;
+      box-shadow: 0 2px 0 #090d16;
+    }
+
+    body.dark-mode .tax-pill.active {
+      background: linear-gradient(180deg, #7c73ff 0%, #5b52f5 100%);
+      border-color: rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+    }
+
+    body.dark-mode .live-total-chip {
+      background: rgba(99, 91, 255, 0.22);
+      color: #c7d2fe;
+      border-color: rgba(129, 140, 248, 0.3);
+    }
+
+    body.dark-mode .custom-split-panel,
+    body.dark-mode .upi-collapsible {
+      background: rgba(12, 18, 32, 0.65);
+      border-color: rgba(255, 255, 255, 0.1);
+    }
+
+    body.dark-mode .mini-pill-btn {
+      background: #1f293d;
+      border-color: rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+    }
+
+    body.dark-mode .cta-btn {
+      background: linear-gradient(180deg, #7c73ff 0%, #5b52f5 100%);
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.28),
+        0 4px 0 #3730a3,
+        0 18px 32px -8px rgba(99, 91, 255, 0.45);
+    }
+
+    body.dark-mode .result-box {
+      background: linear-gradient(135deg, #163038 0%, #1c2445 52%, #291e47 100%);
+      border-color: rgba(255, 255, 255, 0.14);
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.1),
+        0 4px 0 #0a0e18,
+        0 20px 40px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    body.dark-mode .result-label,
+    body.dark-mode .result-note {
+      color: #cbd5e1;
+    }
+
+    body.dark-mode .result-amount {
+      color: #ffffff;
+    }
+
+    body.dark-mode .surplus-badge {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+    }
+
+    body.dark-mode .custom-result-breakdown {
+      background: rgba(12, 18, 32, 0.62);
+      border-color: rgba(255, 255, 255, 0.1);
+    }
+
+    body.dark-mode .breakdown-row {
+      color: #e2e8f0;
+    }
+
+    body.dark-mode .action-pill {
+      background: linear-gradient(180deg, #253046 0%, #171f2f 100%);
+      border-color: rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+      box-shadow: 0 2px 0 #0b101b;
+    }
+
+    body.dark-mode .action-pill.whatsapp-pill {
+      color: #6ee7b7;
+    }
+
+    body.dark-mode .upi-card,
+    body.dark-mode .history-tile,
+    body.dark-mode .setting-tile,
+    body.dark-mode .setting-tile-stack,
+    body.dark-mode .upi-modal-card {
+      background: linear-gradient(155deg, #1b2436 0%, #121927 100%);
+      border-color: rgba(255, 255, 255, 0.1);
+      box-shadow: 0 3px 0 #090d15, 0 14px 28px -10px rgba(0, 0, 0, 0.55);
+    }
+
+    body.dark-mode .upi-currency-note {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+    }
+
+    body.dark-mode .upi-person-pill {
+      background: #1f293d;
+      border-color: rgba(255, 255, 255, 0.16);
+      color: #cbd5e1;
+    }
+
+    body.dark-mode .upi-person-pill.active {
+      background: linear-gradient(180deg, #7c73ff 0%, #5b52f5 100%);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+    }
+
+    body.dark-mode .allocation-bar {
+      background: rgba(30, 41, 59, 0.85);
+      color: #cbd5e1;
+    }
+
+    body.dark-mode .allocation-bar.ok {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+    }
+
+    body.dark-mode .allocation-bar.warn {
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+    }
+
+    body.dark-mode .allocation-bar.err {
+      background: rgba(239, 68, 68, 0.2);
+      color: #fca5a5;
+    }
+
+    body.dark-mode .upi-pay-link {
+      background: linear-gradient(180deg, #7c73ff 0%, #5b52f5 100%);
+      box-shadow: 0 3px 0 #3730a3;
+    }
+
+    body.dark-mode .upi-modal-meta {
+      background: #0e1421;
+      color: #cbd5e1;
+    }
+
+    body.dark-mode .history-del-btn,
+    body.dark-mode .back-pill,
+    body.dark-mode .db-secondary-btn {
+      background: #1f293d;
+      border-color: rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+      box-shadow: none;
+    }
+
+    body.dark-mode .db-primary-btn {
+      background: linear-gradient(180deg, #7c73ff 0%, #5b52f5 100%);
+    }
+
+    body.dark-mode .history-empty {
+      background: rgba(15, 23, 42, 0.45);
+      border-color: rgba(255, 255, 255, 0.12);
+    }
+
+    body.dark-mode .fab-settings-btn {
+      background: linear-gradient(155deg, #253046 0%, #161e2e 100%);
+      border-color: rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+      box-shadow: 0 4px 0 #090d15, 0 18px 34px -8px rgba(0, 0, 0, 0.72);
+    }
+
+    body.dark-mode .policy-status-pill {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    body.dark-mode .policy-block {
+      background: rgba(15, 23, 42, 0.62);
+      border-color: rgba(255, 255, 255, 0.1);
+    }
+
+    body.dark-mode .policy-block-title {
+      color: #f8fafc;
+    }
+
+    body.dark-mode .cloud-soon-banner {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.18) 0%, rgba(99, 102, 241, 0.24) 100%);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+    }
+
+    body.dark-mode .cloud-soon-badge {
+      background: #6366f1;
+      color: #ffffff;
+    }
+
+    body.dark-mode .cloud-prompt-toast {
+      background: linear-gradient(145deg, #1d2638 0%, #131a29 100%);
+      border-color: rgba(255, 255, 255, 0.12);
+      box-shadow:
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.08),
+        0 3px 0 #0a0e17,
+        0 24px 50px -12px rgba(0, 0, 0, 0.72);
+    }
+
+    body.dark-mode .cloud-prompt-title {
+      color: #f8fafc;
+    }
+
+    body.dark-mode .cloud-prompt-icon {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.22) 0%, rgba(124, 109, 247, 0.28) 100%);
+      color: #c7d2fe;
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    /* =========================================================
+       PWA INSTALL BAR & OFFLINE INDICATOR
+       ========================================================= */
+    .pwa-offline-pill {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      margin-bottom: 14px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #b45309;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .pwa-offline-pill.visible {
+      display: flex;
+    }
+
+    .pwa-install-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding: 11px 14px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(209, 250, 229, 0.72) 0%, rgba(224, 231, 255, 0.8) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 8px 18px -8px rgba(99, 91, 255, 0.22);
+    }
+
+    .pwa-install-banner.visible {
+      display: flex;
+    }
+
+    .pwa-install-banner-text {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.3;
+    }
+
+    .pwa-install-banner-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: #475569;
+      margin-top: 2px;
+    }
+
+    .pwa-install-btn-sm {
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: none;
+      background: linear-gradient(180deg, #272e3f 0%, #0b0e14 100%);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 3px 0 #040508, 0 8px 14px -6px rgba(15, 23, 42, 0.4);
+    }
+
+    .pwa-guide-box {
+      display: none;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(248, 250, 252, 0.9);
+      border: 1px solid rgba(203, 213, 225, 0.7);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .pwa-guide-box.visible {
+      display: block;
+    }
+
+    .pwa-guide-box strong {
+      color: var(--text-primary);
+    }
+
+    body.dark-mode .pwa-offline-pill {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+    }
+
+    body.dark-mode .pwa-install-banner {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.2) 0%, rgba(99, 102, 241, 0.25) 100%);
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    body.dark-mode .pwa-install-banner-text {
+      color: #f8fafc;
+    }
+
+    body.dark-mode .pwa-install-banner-sub {
+      color: #cbd5e1;
+    }
+
+    body.dark-mode .pwa-install-btn-sm {
+      background: linear-gradient(180deg, #7c73ff 0%, #5b52f5 100%);
+      box-shadow: 0 3px 0 #3730a3;
+    }
+
+    body.dark-mode .pwa-guide-box {
+      background: rgba(15, 23, 42, 0.65);
+      border-color: rgba(255, 255, 255, 0.1);
+    }
+
+    @media (max-width: 480px) {
+      .app-card {
+        padding: 22px 18px 24px;
+        border-radius: 26px;
+      }
+      .field-row-2 {
+        grid-template-columns: 1fr;
+      }
+      .result-amount {
+        font-size: 33px;
+      }
+      .fab-settings-btn {
+        right: 16px;
+        bottom: 16px;
+        width: 52px;
+        height: 52px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <main class="app-shell">
+    <!-- =========================================================
+         VIEW 1: MAIN EXPENSE STUDIO CALCULATOR
+         ========================================================= -->
+    <section id="mainView" class="app-card view-enter" aria-label="Expense Studio Calculator">
+      <!-- Offline Indicator Pill -->
+      <div class="pwa-offline-pill" id="offlinePill" role="status">
+        <span>You are offline — calculations &amp; local history still work.</span>
+      </div>
+
+      <!-- Native PWA Install Banner (auto-appears on supported devices) -->
+      <div class="pwa-install-banner" id="pwaInstallBanner">
+        <div>
+          <div class="pwa-install-banner-text">Install Expense Studio</div>
+          <div class="pwa-install-banner-sub">Add to Home Screen for instant app-like access.</div>
+        </div>
+        <button type="button" class="pwa-install-btn-sm" id="pwaBannerInstallBtn">Install</button>
+      </div>
+
+      <!-- Header: Custom Animated Logo + Currency Switcher -->
+      <div class="top-bar">
+        <div class="brand-lockup">
+          <div class="brand-logo" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 64 64" fill="none">
+              <defs>
+                <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#6ee7c8"/>
+                  <stop offset="100%" stop-color="#818cf8"/>
+                </linearGradient>
+              </defs>
+              <rect x="10" y="14" width="18" height="36" rx="9" fill="#ffffff"/>
+              <rect class="bar-top" x="34" y="14" width="20" height="15" rx="7.5" fill="url(#brandGrad)"/>
+              <rect class="bar-bottom" x="34" y="35" width="20" height="15" rx="7.5" fill="rgba(255,255,255,0.88)"/>
+            </svg>
+          </div>
+          <div class="brand-text-col">
+            <h1 class="brand-title">Expense Studio</h1>
+            <span class="brand-tagline">Personal Expense Splitter</span>
+          </div>
+        </div>
+
+        <div class="currency-pills" id="currencyPills" role="group" aria-label="Currency">
+          <button type="button" class="currency-btn active" data-curr="₹">₹</button>
+          <button type="button" class="currency-btn" data-curr="$">$</button>
+          <button type="button" class="currency-btn" data-curr="€">€</button>
+          <button type="button" class="currency-btn" data-curr="£">£</button>
+        </div>
+      </div>
+
+      <p class="subtitle">Split bills with tax, smart rounding, instant UPI QR codes &amp; PNG receipts.</p>
+
+      <!-- Expense Name -->
+      <div class="field-group">
+        <label for="expenseName">What was this expense for?</label>
+        <input type="text" id="expenseName" placeholder="e.g., Pizza night, Groceries, Cab ride" value="Dinner with friends">
+      </div>
+
+      <!-- Bill & People Row -->
+      <div class="field-row-2">
+        <div>
+          <label for="billAmount">Total Bill Amount</label>
+          <input type="number" id="billAmount" placeholder="e.g., 1200" value="1200" min="0" step="0.01">
+        </div>
+        <div>
+          <label for="peopleCount">Number of People</label>
+          <input type="number" id="peopleCount" placeholder="e.g., 4" value="4" min="1" max="50" step="1">
+        </div>
+      </div>
+
+      <!-- Tip & Tax (GST) 3D Pills -->
+      <div class="field-group">
+        <div class="section-header-row">
+          <label>Tip &amp; Tax (GST)</label>
+          <span class="live-total-chip" id="liveGrandTotalChip">Grand Total: ₹1200.00</span>
+        </div>
+        <div class="pill-row" id="taxPills">
+          <button type="button" class="tax-pill active" data-tax="0">0%</button>
+          <button type="button" class="tax-pill" data-tax="5">5%</button>
+          <button type="button" class="tax-pill" data-tax="10">10%</button>
+          <button type="button" class="tax-pill" data-tax="18">18%</button>
+          <button type="button" class="tax-pill" data-tax="custom">Custom</button>
+        </div>
+        <div class="custom-tax-wrap" id="customTaxWrap">
+          <input type="number" id="customTaxInput" placeholder="Enter custom tax/tip %" value="12" min="0" max="100" step="0.5">
+        </div>
+      </div>
+
+      <!-- Split Mode: Equal vs Custom -->
+      <div class="field-group">
+        <label>Split Mode</label>
+        <div class="segmented-track" id="splitModeTrack">
+          <button type="button" class="seg-btn active" data-mode="equal">Equal Split</button>
+          <button type="button" class="seg-btn" data-mode="custom">Custom Split</button>
+        </div>
+
+        <div class="custom-split-panel" id="customSplitPanel">
+          <div class="custom-panel-top">
+            <div class="segmented-track" id="customTypeTrack" style="min-width: 175px;">
+              <button type="button" class="seg-btn active" data-ctype="amount">By Amount</button>
+              <button type="button" class="seg-btn" data-ctype="percent">By %</button>
+            </div>
+            <button type="button" class="mini-pill-btn" id="autoFillEqualBtn">Auto-Fill Equal</button>
+          </div>
+          <div class="custom-people-list" id="customPeopleList"></div>
+          <div class="allocation-bar ok" id="allocationBar">
+            <span id="allocText">Allocated: ₹1200.00</span>
+            <span id="remText">Remaining: ₹0.00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Smart Rounding -->
+      <div class="field-group">
+        <label>Smart Rounding</label>
+        <div class="segmented-track cols-3" id="roundingTrack">
+          <button type="button" class="seg-btn active" data-round="exact">Exact</button>
+          <button type="button" class="seg-btn" data-round="up1">Round Up (1)</button>
+          <button type="button" class="seg-btn" data-round="up10">Nearest 10</button>
+        </div>
+      </div>
+
+      <!-- Collapsible UPI Payment Details -->
+      <div class="upi-collapsible" id="upiCollapsible">
+        <button type="button" class="upi-collapse-trigger" id="upiCollapseTrigger">
+          <span class="upi-trigger-left">
+            <span class="upi-status-dot" id="upiStatusDot"></span>
+            <span>UPI Payment Details (Optional)</span>
+          </span>
+          <svg class="svg-icon upi-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6"/>
+          </svg>
+        </button>
+        <div class="upi-collapse-body">
+          <div>
+            <label for="upiIdInput">Your UPI ID</label>
+            <input type="text" id="upiIdInput" placeholder="e.g., yourname@okicici or yourname@ybl">
+          </div>
+          <div>
+            <label for="upiNameInput">Payee Name</label>
+            <input type="text" id="upiNameInput" placeholder="e.g., Rahul Sharma">
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary 3D Glossy CTA Button -->
+      <button type="button" class="cta-btn" id="splitBtn">
+        <svg class="svg-icon icon-sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/>
+        </svg>
+        <span>Calculate &amp; Save Split</span>
+      </button>
+
+      <div id="errorBox" class="error-msg">Please enter a valid bill amount and at least 1 person.</div>
+
+      <!-- Mint-to-Lavender Floating KPI Result Card -->
+      <div class="result-box" id="resultBox">
+        <div class="result-label" id="resultTitle">Each person pays (for Dinner with friends)</div>
+        <div class="result-amount" id="perPersonOutput">₹300.00</div>
+        <div class="result-note" id="summaryNote">₹1200.00 split equally between 4 people</div>
+        <div class="surplus-badge" id="surplusBadge"></div>
+
+        <!-- Custom Breakdown (shown in Custom Split mode) -->
+        <div class="custom-result-breakdown" id="customResultBreakdown"></div>
+
+        <!-- Copy, WhatsApp & Save Receipt PNG -->
+        <div class="result-actions">
+          <button type="button" class="action-pill" id="copySummaryBtn">
+            <svg class="svg-icon icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              <rect class="copy-front" x="9" y="9" width="13" height="13" rx="2.5"/>
+            </svg>
+            <span>Copy Summary</span>
+          </button>
+
+          <button type="button" class="action-pill whatsapp-pill" id="whatsappShareBtn">
+            <svg class="svg-icon icon-wa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+              <circle class="wa-dot-1" cx="9" cy="12" r="0.8" fill="currentColor"/>
+              <circle class="wa-dot-2" cx="12" cy="12" r="0.8" fill="currentColor"/>
+              <circle class="wa-dot-3" cx="15" cy="12" r="0.8" fill="currentColor"/>
+            </svg>
+            <span>Share on WhatsApp</span>
+          </button>
+
+          <button type="button" class="action-pill" id="saveReceiptBtn">
+            <svg class="svg-icon icon-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <g class="dl-arrow">
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </g>
+            </svg>
+            <span>Save Receipt PNG</span>
+          </button>
+        </div>
+
+        <!-- Instant UPI Pay & QR Sub-Card -->
+        <div class="upi-card" id="upiCard">
+          <div class="upi-card-head">
+            <svg class="svg-icon icon-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+            <span>Instant UPI Pay &amp; QR</span>
+          </div>
+
+          <div class="upi-person-pills" id="upiPersonPills"></div>
+
+          <div class="qr-frame" id="qrFrame">
+            <canvas id="upiQrCanvas" width="160" height="160"></canvas>
+          </div>
+
+          <div class="upi-pay-summary" id="upiPaySummary">Pay ₹300.00</div>
+          <div class="upi-pay-sub">Scan with GPay · PhonePe · Paytm</div>
+          <div class="upi-currency-note" id="upiCurrencyNote">UPI payments are processed in INR (₹).</div>
+
+          <div class="upi-actions">
+            <button type="button" class="upi-pay-link" id="payViaUpiBtn">
+              <svg class="svg-icon icon-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+              </svg>
+              <span>Pay via UPI</span>
+            </button>
+
+            <button type="button" class="action-pill" id="copyUpiIdBtn">
+              <svg class="svg-icon icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                <rect class="copy-front" x="9" y="9" width="13" height="13" rx="2.5"/>
+              </svg>
+              <span>Copy UPI ID</span>
+            </button>
+          </div>
+
+          <div class="upi-inline-feedback" id="upiInlineFeedback"></div>
+        </div>
+      </div>
+
+      <!-- Recent Splits History -->
+      <div class="history-section">
+        <div class="history-header">
+          <div class="history-title">
+            <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12 6 12 12 16 14"/>
+            </svg>
+            <span>Recent Splits</span>
+          </div>
+          <button type="button" class="mini-pill-btn" id="clearHistoryBtn">Clear All</button>
+        </div>
+        <div class="history-list" id="historyList"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 2: SETTINGS PAGE (DARK MODE + ABOUT & STORAGE POLICY)
+         ========================================================= -->
+    <section id="settingsView" class="app-card view-hidden" aria-label="Settings">
+      <div class="settings-header">
+        <div>
+          <h1>Settings</h1>
+          <p class="subtitle" style="margin-bottom: 0;">Customize your Expense Studio experience.</p>
+        </div>
+        <button type="button" class="back-pill" id="backToStudioBtn">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6"/>
+          </svg>
+          <span>Back</span>
+        </button>
+      </div>
+
+      <div class="settings-list">
+        <!-- Dark Mode Toggle Tile -->
+        <div class="setting-tile">
+          <div>
+            <div class="setting-title">Dark Mode</div>
+            <div class="setting-desc">Switch between 3D White Ceramic and Dark Obsidian themes.</div>
+          </div>
+          <label class="switch-3d" aria-label="Toggle Dark Mode">
+            <input type="checkbox" id="darkModeToggle">
+            <span class="switch-track"></span>
+          </label>
+        </div>
+
+        <!-- Install as Mobile / Desktop App (PWA) -->
+        <div class="setting-tile-stack" id="pwaSettingTile">
+          <div class="policy-header-row">
+            <div>
+              <div class="setting-title">Install App (PWA)</div>
+              <div class="setting-desc">Use Expense Studio full-screen on your phone or laptop.</div>
+            </div>
+            <span class="policy-status-pill" id="pwaStatusPill">Web Mode</span>
+          </div>
+          <button type="button" class="db-primary-btn" id="pwaSettingsInstallBtn">Add to Home Screen</button>
+          <div class="pwa-guide-box" id="pwaGuideBox"></div>
+        </div>
+
+        <!-- About & Storage Policy Card -->
+        <div class="setting-tile-stack" id="aboutPolicyTile">
+          <div class="policy-header-row">
+            <div>
+              <div class="setting-title">About &amp; Storage Policy</div>
+              <div class="setting-desc">How Expense Studio stores your data right now.</div>
+            </div>
+            <span class="policy-status-pill">Local Storage Only</span>
+          </div>
+
+          <div class="policy-block">
+            <div class="policy-block-title">
+              <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/>
+                <path d="M12 16v-4"/>
+                <path d="M12 8h.01"/>
+              </svg>
+              <span>About Expense Studio</span>
+            </div>
+            <p class="policy-block-text">
+              Expense Studio is a personal expense splitter designed for fast bill splits, tax &amp; tip calculations, smart rounding, instant UPI QR codes, and downloadable PNG receipts.
+            </p>
+          </div>
+
+          <div class="policy-block">
+            <div class="policy-block-title">
+              <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
+                <path d="M12 18h.01"/>
+              </svg>
+              <span>Data &amp; Privacy Policy</span>
+            </div>
+            <p class="policy-block-text">
+              Right now, all your split history, UPI details, and theme settings are stored <strong>only in your browser / phone local storage</strong>. Your data never leaves your device and is not shared with anyone.
+            </p>
+          </div>
+
+          <div class="cloud-soon-banner">
+            <div>
+              <span class="cloud-soon-badge">Coming Soon</span>
+              <div>
+                <strong>Cloud Storage &amp; Sync:</strong> We are working on secure cloud storage so you can back up and access your splits across both your phone and laptop. Stay tuned for the upcoming update!
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-note">
+          Note: Because data is stored locally in this browser/phone, clearing your browser storage will reset your saved splits until Cloud Storage is available.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Round 3D Settings Button (Bottom-Right) -->
+  <button type="button" class="fab-settings-btn" id="fabSettingsBtn" aria-label="Open Settings" title="Settings">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </svg>
+  </button>
+
+  <!-- Desktop UPI Scan Modal -->
+  <div class="upi-modal-backdrop" id="upiModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="upiModalTitle">
+    <div class="upi-modal-card">
+      <h2 class="upi-modal-title" id="upiModalTitle">Scan to Pay via UPI</h2>
+      <p class="upi-modal-sub">Open GPay, PhonePe, or Paytm on your phone and scan.</p>
+      <div class="upi-modal-qr-frame">
+        <canvas id="upiModalQrCanvas" width="204" height="204"></canvas>
+      </div>
+      <div class="upi-modal-meta" id="upiModalMeta">Pay ₹300.00 to UPI</div>
+      <div class="upi-modal-actions">
+        <button type="button" class="action-pill" id="upiModalCopyBtn">
+          <svg class="svg-icon icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            <rect class="copy-front" x="9" y="9" width="13" height="13" rx="2.5"/>
+          </svg>
+          <span>Copy UPI ID</span>
+        </button>
+        <button type="button" class="upi-pay-link" id="upiModalDoneBtn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Smart Save Notification (Local Storage + Cloud Coming Soon) -->
+  <div class="cloud-prompt-toast" id="cloudPromptToast" role="status" aria-live="polite">
+    <div class="cloud-prompt-top">
+      <div class="cloud-prompt-head">
+        <div class="cloud-prompt-icon" aria-hidden="true">
+          <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="cloud-prompt-title">Saved locally on this device</div>
+          <div class="cloud-prompt-desc">Stored safely in your browser/phone. Cloud storage &amp; cross-device sync is coming soon!</div>
+        </div>
+      </div>
+      <button type="button" class="cloud-prompt-close" id="promptDismissBtn" aria-label="Dismiss">&times;</button>
+    </div>
+    <div class="cloud-prompt-actions">
+      <button type="button" class="db-secondary-btn" id="promptKeepLocalBtn">Got It</button>
+      <button type="button" class="db-primary-btn" id="promptPolicyBtn">Storage Policy</button>
+    </div>
+  </div>
+
+  <!-- Lightweight Confirmation Toast -->
+  <div class="app-toast" id="appToast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY = "tactile_3d_expense_splits_v1";
+    const UPI_STORAGE_KEY = "tactile_3d_upi_profile_v1";
+    const THEME_STORAGE_KEY = "expense_studio_theme_v1";
+    const SKIP_PROMPT_KEY = "expense_studio_skip_save_prompt_v1";
+    const MAX_HISTORY = 25;
+
+    const ICONS = {
+      gear: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+      close: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>`,
+      check: `<svg class="svg-icon icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`
+    };
+
+    var state = {
+      currency: "₹",
+      taxMode: "0",
+      splitMode: "equal",
+      customType: "amount",
+      customPeople: [],
+      rounding: "exact",
+      lastSummaryText: "",
+      lastCalc: null,
+      upiId: "",
+      upiName: "",
+      selectedUpiPersonIdx: 0,
+      currentUpiUri: "",
+      currentUpiAmount: 0,
+      currentUpiNote: "",
+      qrReady: false,
+      darkMode: false,
+      settingsOpen: false
+    };
+
+    // DOM Elements
+    const mainViewEl = document.getElementById("mainView");
+    const settingsViewEl = document.getElementById("settingsView");
+    const expenseNameEl = document.getElementById("expenseName");
+    const billAmountEl = document.getElementById("billAmount");
+    const peopleCountEl = document.getElementById("peopleCount");
+    const liveGrandTotalChipEl = document.getElementById("liveGrandTotalChip");
+    const customTaxWrapEl = document.getElementById("customTaxWrap");
+    const customTaxInputEl = document.getElementById("customTaxInput");
+    const customSplitPanelEl = document.getElementById("customSplitPanel");
+    const customPeopleListEl = document.getElementById("customPeopleList");
+    const allocationBarEl = document.getElementById("allocationBar");
+    const allocTextEl = document.getElementById("allocText");
+    const remTextEl = document.getElementById("remText");
+    const autoFillEqualBtnEl = document.getElementById("autoFillEqualBtn");
+
+    const upiCollapsibleEl = document.getElementById("upiCollapsible");
+    const upiCollapseTriggerEl = document.getElementById("upiCollapseTrigger");
+    const upiStatusDotEl = document.getElementById("upiStatusDot");
+    const upiIdInputEl = document.getElementById("upiIdInput");
+    const upiNameInputEl = document.getElementById("upiNameInput");
+
+    const splitBtnEl = document.getElementById("splitBtn");
+    const errorBoxEl = document.getElementById("errorBox");
+    const resultTitleEl = document.getElementById("resultTitle");
+    const perPersonOutputEl = document.getElementById("perPersonOutput");
+    const summaryNoteEl = document.getElementById("summaryNote");
+    const surplusBadgeEl = document.getElementById("surplusBadge");
+    const customResultBreakdownEl = document.getElementById("customResultBreakdown");
+
+    const copySummaryBtnEl = document.getElementById("copySummaryBtn");
+    const whatsappShareBtnEl = document.getElementById("whatsappShareBtn");
+    const saveReceiptBtnEl = document.getElementById("saveReceiptBtn");
+
+    const upiCardEl = document.getElementById("upiCard");
+    const upiPersonPillsEl = document.getElementById("upiPersonPills");
+    const qrFrameEl = document.getElementById("qrFrame");
+    const upiQrCanvasEl = document.getElementById("upiQrCanvas");
+    const upiPaySummaryEl = document.getElementById("upiPaySummary");
+    const upiCurrencyNoteEl = document.getElementById("upiCurrencyNote");
+    const payViaUpiBtnEl = document.getElementById("payViaUpiBtn");
+    const copyUpiIdBtnEl = document.getElementById("copyUpiIdBtn");
+    const upiInlineFeedbackEl = document.getElementById("upiInlineFeedback");
+
+    const historyListEl = document.getElementById("historyList");
+    const clearHistoryBtnEl = document.getElementById("clearHistoryBtn");
+
+    const fabSettingsBtnEl = document.getElementById("fabSettingsBtn");
+    const backToStudioBtnEl = document.getElementById("backToStudioBtn");
+    const darkModeToggleEl = document.getElementById("darkModeToggle");
+
+    const upiModalBackdropEl = document.getElementById("upiModalBackdrop");
+    const upiModalQrCanvasEl = document.getElementById("upiModalQrCanvas");
+    const upiModalMetaEl = document.getElementById("upiModalMeta");
+    const upiModalCopyBtnEl = document.getElementById("upiModalCopyBtn");
+    const upiModalDoneBtnEl = document.getElementById("upiModalDoneBtn");
+
+    const cloudPromptToastEl = document.getElementById("cloudPromptToast");
+    const promptKeepLocalBtnEl = document.getElementById("promptKeepLocalBtn");
+    const promptPolicyBtnEl = document.getElementById("promptPolicyBtn");
+    const promptDismissBtnEl = document.getElementById("promptDismissBtn");
+    const appToastEl = document.getElementById("appToast");
+
+    // PWA Elements
+    const themeColorMetaEl = document.getElementById("themeColorMeta");
+    const appleTouchIconEl = document.getElementById("appleTouchIcon");
+    const pwaManifestLinkEl = document.getElementById("pwaManifestLink");
+    const offlinePillEl = document.getElementById("offlinePill");
+    const pwaInstallBannerEl = document.getElementById("pwaInstallBanner");
+    const pwaBannerInstallBtnEl = document.getElementById("pwaBannerInstallBtn");
+    const pwaStatusPillEl = document.getElementById("pwaStatusPill");
+    const pwaSettingsInstallBtnEl = document.getElementById("pwaSettingsInstallBtn");
+    const pwaGuideBoxEl = document.getElementById("pwaGuideBox");
+
+    let appToastTimer = null;
+    let deferredInstallPrompt = null;
+
+    /* =========================================================
+       UTILITIES
+       ========================================================= */
+    function formatMoney(num) {
+      const safe = isNaN(num) ? 0 : num;
+      return `${state.currency}${safe.toFixed(2)}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (s) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    function showAppToast(msg) {
+      appToastEl.textContent = msg;
+      appToastEl.classList.add("visible");
+      clearTimeout(appToastTimer);
+      appToastTimer = setTimeout(() => {
+        appToastEl.classList.remove("visible");
+      }, 3000);
+    }
+
+    function copyTextReliable(text) {
+      return new Promise((resolve) => {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try {
+          ok = document.execCommand("copy");
+        } catch {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+
+        if (ok) {
+          resolve(true);
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => resolve(true)).catch(() => resolve(false));
+        } else {
+          resolve(false);
+        }
+      });
+    }
+
+    const buttonFeedbackTimers = new WeakMap();
+
+    function flashButtonFeedback(btn, labelText) {
+      if (!btn.dataset.originalHtml) {
+        btn.dataset.originalHtml = btn.innerHTML;
+      }
+      const prevTimer = buttonFeedbackTimers.get(btn);
+      if (prevTimer) clearTimeout(prevTimer);
+
+      btn.innerHTML = `${ICONS.check}<span>${labelText}</span>`;
+      const timer = setTimeout(() => {
+        btn.innerHTML = btn.dataset.originalHtml;
+        buttonFeedbackTimers.delete(btn);
+      }, 1500);
+      buttonFeedbackTimers.set(btn, timer);
+    }
+
+    function isMobileDevice() {
+      return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    }
+
+    /* =========================================================
+       TAX & ROUNDING MATH
+       ========================================================= */
+    function getTaxPercent() {
+      if (state.taxMode === "custom") {
+        const val = parseFloat(customTaxInputEl.value);
+        if (isNaN(val) || val < 0) return 0;
+        return Math.min(val, 100);
+      }
+      return parseFloat(state.taxMode) || 0;
+    }
+
+    function getGrandTotal() {
+      const base = parseFloat(billAmountEl.value);
+      if (isNaN(base) || base < 0) return 0;
+      const taxPct = getTaxPercent();
+      return base * (1 + taxPct / 100);
+    }
+
+    function applyRounding(amount) {
+      if (state.rounding === "up1") return Math.ceil(amount);
+      if (state.rounding === "up10") return Math.ceil(amount / 10) * 10;
+      return amount;
+    }
+
+    function updateTaxPreview() {
+      const grand = getGrandTotal();
+      liveGrandTotalChipEl.textContent = `Grand Total: ${formatMoney(grand)}`;
+    }
+
+    /* =========================================================
+       CUSTOM SPLIT ROWS
+       ========================================================= */
+    function syncCustomPeopleCount() {
+      let count = parseInt(peopleCountEl.value, 10);
+      if (isNaN(count) || count < 1) count = 1;
+      if (count > 50) count = 50;
+
+      while (state.customPeople.length < count) {
+        state.customPeople.push({
+          name: `Person ${state.customPeople.length + 1}`,
+          value: 0
+        });
+      }
+      if (state.customPeople.length > count) {
+        state.customPeople = state.customPeople.slice(0, count);
+      }
+      renderCustomPeopleRows();
+    }
+
+    function autoFillCustomEqual() {
+      const count = state.customPeople.length || 1;
+      const target = state.customType === "percent" ? 100 : getGrandTotal();
+      const each = target / count;
+      state.customPeople.forEach((p) => {
+        p.value = parseFloat(each.toFixed(2));
+      });
+      renderCustomPeopleRows();
+      calculateSplit(false);
+    }
+
+    function renderCustomPeopleRows() {
+      customPeopleListEl.innerHTML = state.customPeople.map((person, idx) => `
+        <div class="custom-person-row">
+          <input type="text" data-pidx="${idx}" data-field="name" value="${escapeHtml(person.name)}" placeholder="Name">
+          <input type="number" data-pidx="${idx}" data-field="value" value="${person.value}" min="0" step="0.01" placeholder="${state.customType === "percent" ? "%" : state.currency}">
+        </div>
+      `).join("");
+
+      customPeopleListEl.querySelectorAll("input").forEach((inp) => {
+        inp.addEventListener("input", (e) => {
+          const idx = parseInt(e.target.dataset.pidx, 10);
+          const field = e.target.dataset.field;
+          if (!state.customPeople[idx]) return;
+          if (field === "name") {
+            state.customPeople[idx].name = e.target.value;
+          } else {
+            const v = parseFloat(e.target.value);
+            state.customPeople[idx].value = isNaN(v) ? 0 : v;
+          }
+          updateAllocationBar();
+          calculateSplit(false);
+        });
+      });
+
+      updateAllocationBar();
+    }
+
+    function updateAllocationBar() {
+      const grand = getGrandTotal();
+      const target = state.customType === "percent" ? 100 : grand;
+      const sum = state.customPeople.reduce((acc, p) => acc + (parseFloat(p.value) || 0), 0);
+      const rem = target - sum;
+
+      if (state.customType === "percent") {
+        allocTextEl.textContent = `Allocated: ${sum.toFixed(1)}%`;
+        remTextEl.textContent = `Remaining: ${rem.toFixed(1)}%`;
+      } else {
+        allocTextEl.textContent = `Allocated: ${formatMoney(sum)}`;
+        remTextEl.textContent = `Remaining: ${formatMoney(rem)}`;
+      }
+
+      allocationBarEl.classList.remove("ok", "warn", "err");
+      if (Math.abs(rem) < 0.05) {
+        allocationBarEl.classList.add("ok");
+      } else if (rem > 0) {
+        allocationBarEl.classList.add("warn");
+      } else {
+        allocationBarEl.classList.add("err");
+      }
+    }
+
+    /* =========================================================
+       PIXEL-PERFECT CENTERED QR RENDERING
+       ========================================================= */
+    function buildUpiUri(upiId, payeeName, amount, note) {
+      const cleanId = upiId.trim();
+      const cleanName = encodeURIComponent((payeeName || "Expense Studio").trim());
+      const cleanNote = encodeURIComponent((note || "Expense Split").trim());
+      return `upi://pay?pa=${cleanId}&pn=${cleanName}&am=${amount.toFixed(2)}&cu=INR&tn=${cleanNote}`;
+    }
+
+    function drawCenteredQrFromSource(sourceCanvasOrImg, targetCanvas, targetSize) {
+      const tmp = document.createElement("canvas");
+      const sw = sourceCanvasOrImg.width || 240;
+      const sh = sourceCanvasOrImg.height || 240;
+      tmp.width = sw;
+      tmp.height = sh;
+      const tctx = tmp.getContext("2d");
+      tctx.fillStyle = "#ffffff";
+      tctx.fillRect(0, 0, sw, sh);
+      tctx.drawImage(sourceCanvasOrImg, 0, 0, sw, sh);
+
+      // Detect exact dark module bounds to eliminate uneven padding
+      let minX = sw, minY = sh, maxX = 0, maxY = 0;
+      try {
+        const imgData = tctx.getImageData(0, 0, sw, sh).data;
+        for (let y = 0; y < sh; y++) {
+          for (let x = 0; x < sw; x++) {
+            const idx = (y * sw + x) * 4;
+            if (imgData[idx] < 128 && imgData[idx + 1] < 128 && imgData[idx + 2] < 128) {
+              if (x < minX) minX = x;
+              if (y < minY) minY = y;
+              if (x > maxX) maxX = x;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+      } catch {
+        minX = 0; minY = 0; maxX = sw - 1; maxY = sh - 1;
+      }
+
+      if (maxX <= minX || maxY <= minY) {
+        minX = 0; minY = 0; maxX = sw - 1; maxY = sh - 1;
+      }
+
+      const cropW = maxX - minX + 1;
+      const cropH = maxY - minY + 1;
+
+      targetCanvas.width = targetSize;
+      targetCanvas.height = targetSize;
+      const ctx = targetCanvas.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, targetSize, targetSize);
+      ctx.imageSmoothingEnabled = false;
+
+      const pad = Math.round(targetSize * 0.04);
+      const drawSize = targetSize - pad * 2;
+      ctx.drawImage(tmp, minX, minY, cropW, cropH, pad, pad, drawSize, drawSize);
+    }
+
+    function renderQrToCanvas(uri, targetCanvas, size) {
+      if (typeof window.QRious === "function") {
+        try {
+          const off = document.createElement("canvas");
+          new window.QRious({
+            element: off,
+            value: uri,
+            size: 260,
+            level: "M",
+            background: "#ffffff",
+            foreground: "#0f172a",
+            padding: 0
+          });
+          drawCenteredQrFromSource(off, targetCanvas, size);
+          state.qrReady = true;
+          return;
+        } catch (err) {
+          console.warn("QRious render failed, using fallback:", err);
+        }
+      }
+
+      // Fallback image API (CORS-safe)
+      state.qrReady = false;
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        drawCenteredQrFromSource(img, targetCanvas, size);
+        state.qrReady = true;
+      };
+      img.onerror = () => {
+        state.qrReady = false;
+      };
+      img.src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=0&data=${encodeURIComponent(uri)}`;
+    }
+
+    function isValidUpiId(upiId) {
+      return /^[a-zA-Z0-9._-]{2,}@[a-zA-Z0-9.-]{2,}$/.test(upiId.trim());
+    }
+
+    function updateUpiCard() {
+      const upiId = state.upiId.trim();
+      const validUpi = isValidUpiId(upiId);
+      upiStatusDotEl.classList.toggle("ready", validUpi);
+
+      if (!validUpi || !state.lastCalc) {
+        upiCardEl.classList.remove("visible");
+        state.currentUpiUri = "";
+        state.qrReady = false;
+        return;
+      }
+
+      upiCardEl.classList.add("visible");
+      upiCurrencyNoteEl.classList.toggle("visible", state.currency !== "₹");
+
+      const calc = state.lastCalc;
+      let payAmount = calc.perPersonRounded;
+      let targetLabel = "";
+
+      if (calc.mode === "custom" && calc.shares.length > 0) {
+        if (state.selectedUpiPersonIdx >= calc.shares.length) {
+          state.selectedUpiPersonIdx = 0;
+        }
+        upiPersonPillsEl.classList.add("visible");
+        upiPersonPillsEl.innerHTML = calc.shares.map((s, idx) => `
+          <button type="button" class="upi-person-pill ${idx === state.selectedUpiPersonIdx ? "active" : ""}" data-upi-idx="${idx}">
+            ${escapeHtml(s.name)} (${formatMoney(s.amount)})
+          </button>
+        `).join("");
+
+        upiPersonPillsEl.querySelectorAll(".upi-person-pill").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.selectedUpiPersonIdx = parseInt(btn.dataset.upiIdx, 10);
+            updateUpiCard();
+          });
+        });
+
+        const selected = calc.shares[state.selectedUpiPersonIdx];
+        payAmount = selected.amount;
+        targetLabel = ` (${selected.name})`;
+      } else {
+        upiPersonPillsEl.classList.remove("visible");
+      }
+
+      state.currentUpiAmount = payAmount;
+      state.currentUpiNote = calc.name || "Expense Split";
+      state.currentUpiUri = buildUpiUri(upiId, state.upiName, payAmount, state.currentUpiNote);
+
+      upiPaySummaryEl.textContent = `Pay ₹${payAmount.toFixed(2)}${targetLabel} to ${upiId}`;
+      renderQrToCanvas(state.currentUpiUri, upiQrCanvasEl, 160);
+    }
+
+    /* =========================================================
+       CORE CALCULATION
+       ========================================================= */
+    function calculateSplit(saveToHistory = false) {
+      const nameInput = expenseNameEl.value.trim() || "Expense Split";
+      const baseBill = parseFloat(billAmountEl.value);
+      const people = parseInt(peopleCountEl.value, 10);
+
+      if (isNaN(baseBill) || !isFinite(baseBill) || baseBill < 0 || isNaN(people) || people < 1 || people > 50) {
+        errorBoxEl.textContent = people > 50
+          ? "Please enter between 1 and 50 people."
+          : "Please enter a valid bill amount and at least 1 person.";
+        errorBoxEl.style.display = "block";
+        return false;
+      }
+      errorBoxEl.style.display = "none";
+
+      const taxPercent = getTaxPercent();
+      const grandTotal = baseBill * (1 + taxPercent / 100);
+      updateTaxPreview();
+
+      let shares = [];
+      let totalCollected = 0;
+      let perPersonRounded = 0;
+
+      if (state.splitMode === "equal") {
+        const rawShare = grandTotal / people;
+        perPersonRounded = applyRounding(rawShare);
+        totalCollected = perPersonRounded * people;
+
+        resultTitleEl.textContent = `Each person pays (for ${nameInput})`;
+        perPersonOutputEl.textContent = formatMoney(perPersonRounded);
+
+        const taxInfo = taxPercent > 0 ? ` (incl. ${taxPercent}% tax/tip)` : "";
+        summaryNoteEl.textContent = `${formatMoney(grandTotal)}${taxInfo} split equally between ${people} ${people === 1 ? "person" : "people"}`;
+        customResultBreakdownEl.classList.remove("visible");
+
+        shares = Array.from({ length: people }, (_, idx) => ({
+          name: `Person ${idx + 1}`,
+          amount: perPersonRounded
+        }));
+
+        state.lastSummaryText =
+          `${nameInput}\nTotal: ${formatMoney(grandTotal)}${taxInfo}\nSplit between ${people} ${people === 1 ? "person" : "people"}\nEach pays: ${formatMoney(perPersonRounded)}` +
+          (state.upiId.trim() ? `\nUPI ID: ${state.upiId.trim()}` : "");
+      } else {
+        shares = state.customPeople.map((p, idx) => {
+          const raw = state.customType === "percent"
+            ? grandTotal * ((parseFloat(p.value) || 0) / 100)
+            : (parseFloat(p.value) || 0);
+          const rounded = applyRounding(raw);
+          totalCollected += rounded;
+          return {
+            name: (p.name || `Person ${idx + 1}`).trim(),
+            amount: rounded
+          };
+        });
+
+        perPersonRounded = shares.length ? totalCollected / shares.length : 0;
+        resultTitleEl.textContent = `Custom split (for ${nameInput})`;
+        perPersonOutputEl.textContent = formatMoney(totalCollected);
+
+        const taxInfo = taxPercent > 0 ? ` (incl. ${taxPercent}% tax/tip)` : "";
+        summaryNoteEl.textContent = `Grand total ${formatMoney(grandTotal)}${taxInfo} across ${people} ${people === 1 ? "person" : "people"}`;
+
+        customResultBreakdownEl.innerHTML = shares.map((s) => `
+          <div class="breakdown-row">
+            <span>${escapeHtml(s.name)}</span>
+            <span>${formatMoney(s.amount)}</span>
+          </div>
+        `).join("");
+        customResultBreakdownEl.classList.add("visible");
+
+        const lines = shares.map((s) => `• ${s.name}: ${formatMoney(s.amount)}`).join("\n");
+        state.lastSummaryText =
+          `${nameInput} (Custom Split)\nTotal: ${formatMoney(grandTotal)}${taxInfo}\n${lines}` +
+          (state.upiId.trim() ? `\nUPI ID: ${state.upiId.trim()}` : "");
+      }
+
+      const surplus = totalCollected - grandTotal;
+      if (state.rounding !== "exact" && surplus > 0.009) {
+        surplusBadgeEl.textContent = `+${formatMoney(surplus)} rounding surplus`;
+        surplusBadgeEl.classList.add("visible");
+      } else {
+        surplusBadgeEl.classList.remove("visible");
+      }
+
+      state.lastCalc = {
+        id: Date.now().toString(),
+        name: nameInput,
+        currency: state.currency,
+        baseBill,
+        taxPercent,
+        grandTotal,
+        peopleCount: people,
+        mode: state.splitMode,
+        customType: state.customType,
+        rawCustomPeople: state.splitMode === "custom"
+          ? state.customPeople.map((p) => ({ name: p.name, value: p.value }))
+          : [],
+        rounding: state.rounding,
+        perPersonRounded,
+        totalCollected,
+        surplus: surplus > 0.009 ? surplus : 0,
+        shares,
+        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      };
+
+      updateUpiCard();
+
+      if (saveToHistory) {
+        saveSplitHistory(state.lastCalc);
+      }
+      return true;
+    }
+
+    /* =========================================================
+       2x DPI PNG RECEIPT EXPORT
+       ========================================================= */
+    function exportReceiptPng() {
+      if (!state.lastCalc) return;
+      const c = state.lastCalc;
+      const scale = 2;
+      const w = 440;
+      const hasCustom = c.mode === "custom" && c.shares.length > 0;
+      const hasQr = state.qrReady && isValidUpiId(state.upiId);
+      const h = 340 + (hasCustom ? c.shares.length * 26 + 24 : 0) + (hasQr ? 225 : 0);
+
+      const canvas = document.createElement("canvas");
+      canvas.width = w * scale;
+      canvas.height = h * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+
+      // Background
+      ctx.fillStyle = "#f4f7fc";
+      ctx.fillRect(0, 0, w, h);
+
+      // Card container
+      ctx.fillStyle = "#ffffff";
+      roundRect(ctx, 16, 16, w - 32, h - 32, 24);
+      ctx.fill();
+
+      // Header
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "800 20px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText("Expense Studio", 36, 56);
+
+      ctx.fillStyle = "#64748b";
+      ctx.font = "600 12px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText(new Date().toLocaleDateString() + " · " + c.timestamp, 36, 76);
+
+      // Mint-to-lavender KPI box
+      const grad = ctx.createLinearGradient(36, 94, w - 36, 200);
+      grad.addColorStop(0, "#d1fae5");
+      grad.addColorStop(0.5, "#dbeafe");
+      grad.addColorStop(1, "#e9d5ff");
+      ctx.fillStyle = grad;
+      roundRect(ctx, 36, 94, w - 72, 114, 18);
+      ctx.fill();
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#334155";
+      ctx.font = "700 13px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText(
+        c.mode === "equal" ? `Each person pays (${c.name})` : `Custom Split (${c.name})`,
+        w / 2,
+        122,
+        w - 96
+      );
+
+      ctx.fillStyle = "#0b0e14";
+      ctx.font = "800 34px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText(formatMoney(c.mode === "equal" ? c.perPersonRounded : c.totalCollected), w / 2, 164, w - 96);
+
+      ctx.fillStyle = "#475569";
+      ctx.font = "600 12px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText(`${formatMoney(c.grandTotal)} · ${c.peopleCount} ${c.peopleCount === 1 ? "person" : "people"}`, w / 2, 190, w - 96);
+
+      // Breakdown details
+      ctx.textAlign = "left";
+      let y = 240;
+      const drawRow = (left, right, bold = false) => {
+        ctx.fillStyle = bold ? "#0f172a" : "#475569";
+        ctx.font = `${bold ? "800" : "600"} 13px 'Plus Jakarta Sans', sans-serif`;
+        ctx.fillText(left, 40, y, w - 180);
+        ctx.textAlign = "right";
+        ctx.fillText(right, w - 40, y, 120);
+        ctx.textAlign = "left";
+        y += 24;
+      };
+
+      drawRow("Base Bill", formatMoney(c.baseBill));
+      drawRow("Tax / Tip", `${c.taxPercent}%`);
+      drawRow("Grand Total", formatMoney(c.grandTotal), true);
+
+      if (hasCustom) {
+        y += 8;
+        ctx.fillStyle = "#94a3b8";
+        ctx.font = "700 11px 'Plus Jakarta Sans', sans-serif";
+        ctx.fillText("CUSTOM SHARES", 40, y);
+        y += 20;
+        c.shares.forEach((s) => drawRow(s.name, formatMoney(s.amount)));
+      }
+
+      if (hasQr) {
+        y += 10;
+        const qrSize = 148;
+        ctx.drawImage(upiQrCanvasEl, (w - qrSize) / 2, y, qrSize, qrSize);
+        y += qrSize + 22;
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "700 12.5px 'Plus Jakarta Sans', sans-serif";
+        ctx.fillText(`Scan & Pay ₹${state.currentUpiAmount.toFixed(2)} to ${state.upiId.trim()}`, w / 2, y);
+      }
+
+      const safeFile = c.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "split";
+      const link = document.createElement("a");
+      link.download = `receipt-${safeFile}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+      flashButtonFeedback(saveReceiptBtnEl, "Saved PNG!");
+    }
+
+    function roundRect(ctx, x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + width - radius, y);
+      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+      ctx.lineTo(x + width, y + height - radius);
+      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      ctx.lineTo(x + radius, y + height);
+      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    /* =========================================================
+       LOCAL STORAGE HISTORY & SMART SAVE NOTIFICATION
+       ========================================================= */
+    function loadHistoryList() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistoryList(list) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      } catch {
+        // Ignore storage quota errors
+      }
+    }
+
+    function saveSplitHistory(entry) {
+      const list = loadHistoryList();
+      list.unshift(entry);
+      saveHistoryList(list.slice(0, MAX_HISTORY));
+      renderHistory();
+
+      let skipPrompt = false;
+      try {
+        skipPrompt = sessionStorage.getItem(SKIP_PROMPT_KEY) === "1";
+      } catch {
+        skipPrompt = false;
+      }
+
+      if (!skipPrompt) {
+        cloudPromptToastEl.classList.add("visible");
+      } else {
+        showAppToast("Split saved locally on this device.");
+      }
+    }
+
+    function deleteHistoryItem(id) {
+      const list = loadHistoryList().filter((item) => String(item.id) !== String(id));
+      saveHistoryList(list);
+      renderHistory();
+    }
+
+    function reloadHistoryItem(item) {
+      state.currency = item.currency || "₹";
+      document.querySelectorAll("#currencyPills .currency-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.curr === state.currency);
+      });
+
+      expenseNameEl.value = item.name || "";
+      billAmountEl.value = item.baseBill ?? 0;
+      peopleCountEl.value = item.peopleCount ?? 1;
+
+      const taxStr = String(item.taxPercent ?? 0);
+      if (["0", "5", "10", "18"].includes(taxStr)) {
+        state.taxMode = taxStr;
+        customTaxWrapEl.classList.remove("visible");
+      } else {
+        state.taxMode = "custom";
+        customTaxInputEl.value = item.taxPercent;
+        customTaxWrapEl.classList.add("visible");
+      }
+      document.querySelectorAll("#taxPills .tax-pill").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tax === state.taxMode);
+      });
+
+      state.splitMode = item.mode === "custom" ? "custom" : "equal";
+      document.querySelectorAll("#splitModeTrack .seg-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.mode === state.splitMode);
+      });
+      customSplitPanelEl.classList.toggle("visible", state.splitMode === "custom");
+
+      if (state.splitMode === "custom" && (Array.isArray(item.rawCustomPeople) && item.rawCustomPeople.length || Array.isArray(item.shares))) {
+        state.customType = item.customType === "percent" ? "percent" : "amount";
+        document.querySelectorAll("#customTypeTrack .seg-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.ctype === state.customType);
+        });
+        if (Array.isArray(item.rawCustomPeople) && item.rawCustomPeople.length) {
+          state.customPeople = item.rawCustomPeople.map((p) => ({ name: p.name, value: p.value }));
+        } else {
+          state.customPeople = item.shares.map((s) => ({ name: s.name, value: s.amount }));
+        }
+        renderCustomPeopleRows();
+      } else {
+        syncCustomPeopleCount();
+      }
+
+      state.rounding = item.rounding || "exact";
+      document.querySelectorAll("#roundingTrack .seg-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.round === state.rounding);
+      });
+
+      calculateSplit(false);
+      showAppToast(`Loaded "${item.name}"`);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderHistory() {
+      const list = loadHistoryList();
+      if (!list.length) {
+        historyListEl.innerHTML = `<div class="history-empty">No saved splits yet. Click "Calculate &amp; Save Split" to record one!</div>`;
+        return;
+      }
+
+      historyListEl.innerHTML = list.map((item) => {
+        const curr = item.currency || state.currency;
+        const mainVal = item.mode === "custom" ? item.grandTotal : item.perPersonRounded;
+        const suffix = item.mode === "custom" ? "total" : "/ person";
+        return `
+          <div class="history-tile" data-hid="${escapeHtml(item.id)}">
+            <div class="history-meta">
+              <div class="history-name">${escapeHtml(item.name)}</div>
+              <div class="history-sub">${curr}${Number(item.grandTotal || 0).toFixed(2)} · ${item.peopleCount} ${item.peopleCount === 1 ? "person" : "people"} · ${escapeHtml(item.timestamp || "")}</div>
+            </div>
+            <div class="history-right">
+              <div class="history-amt">${curr}${Number(mainVal || 0).toFixed(2)} <span style="font-size:10.5px;font-weight:600;color:var(--text-muted);">${suffix}</span></div>
+              <button type="button" class="history-del-btn" data-del="${escapeHtml(item.id)}" aria-label="Delete split">&times;</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      historyListEl.querySelectorAll(".history-tile").forEach((tile) => {
+        tile.addEventListener("click", (e) => {
+          if (e.target.closest(".history-del-btn")) return;
+          const found = list.find((i) => String(i.id) === String(tile.dataset.hid));
+          if (found) reloadHistoryItem(found);
+        });
+      });
+
+      historyListEl.querySelectorAll(".history-del-btn").forEach((btn) => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          deleteHistoryItem(btn.dataset.del);
+        });
+      });
+    }
+
+    /* =========================================================
+       SETTINGS, DARK MODE & MODALS
+       ========================================================= */
+    function applyTheme(isDark, persist = true) {
+      state.darkMode = Boolean(isDark);
+      document.body.classList.toggle("dark-mode", state.darkMode);
+      darkModeToggleEl.checked = state.darkMode;
+      if (themeColorMetaEl) {
+        themeColorMetaEl.setAttribute("content", state.darkMode ? "#0c111d" : "#eef2f8");
+      }
+      if (persist) {
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, state.darkMode ? "dark" : "light");
+        } catch {}
+      }
+    }
+
+    /* =========================================================
+       PWA MANIFEST, ICONS, INSTALL PROMPT & OFFLINE HANDLING
+       ========================================================= */
+    function generatePwaIconDataUrl(size) {
+      const c = document.createElement("canvas");
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext("2d");
+
+      // Obsidian 3D background
+      const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+      bgGrad.addColorStop(0, "#252c3d");
+      bgGrad.addColorStop(1, "#0b0e14");
+      ctx.fillStyle = bgGrad;
+      roundRect(ctx, 0, 0, size, size, size * 0.24);
+      ctx.fill();
+
+      // Left white vertical bar
+      ctx.fillStyle = "#ffffff";
+      roundRect(ctx, size * 0.21, size * 0.24, size * 0.24, size * 0.52, size * 0.12);
+      ctx.fill();
+
+      // Top-right mint-to-lavender pill
+      const accentGrad = ctx.createLinearGradient(size * 0.52, size * 0.24, size * 0.79, size * 0.46);
+      accentGrad.addColorStop(0, "#6ee7c8");
+      accentGrad.addColorStop(1, "#818cf8");
+      ctx.fillStyle = accentGrad;
+      roundRect(ctx, size * 0.52, size * 0.24, size * 0.27, size * 0.22, size * 0.11);
+      ctx.fill();
+
+      // Bottom-right soft white pill
+      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+      roundRect(ctx, size * 0.52, size * 0.54, size * 0.27, size * 0.22, size * 0.11);
+      ctx.fill();
+
+      return c.toDataURL("image/png");
+    }
+
+    function isRunningStandalone() {
+      return (
+        window.matchMedia("(display-mode: standalone)").matches ||
+        window.navigator.standalone === true
+      );
+    }
+
+    function updateOnlineStatus() {
+      offlinePillEl.classList.toggle("visible", !navigator.onLine);
+    }
+
+    function updatePwaUi() {
+      if (isRunningStandalone()) {
+        pwaStatusPillEl.textContent = "Installed App";
+        pwaSettingsInstallBtnEl.textContent = "Installed on Device ✓";
+        pwaSettingsInstallBtnEl.disabled = true;
+        pwaSettingsInstallBtnEl.style.opacity = "0.72";
+        pwaInstallBannerEl.classList.remove("visible");
+        pwaGuideBoxEl.classList.remove("visible");
+        return;
+      }
+
+      if (deferredInstallPrompt) {
+        pwaStatusPillEl.textContent = "Ready to Install";
+        pwaSettingsInstallBtnEl.textContent = "Install Expense Studio";
+        pwaInstallBannerEl.classList.add("visible");
+      } else {
+        pwaStatusPillEl.textContent = "Web Mode";
+        pwaSettingsInstallBtnEl.textContent = "Add to Home Screen";
+        pwaInstallBannerEl.classList.remove("visible");
+      }
+    }
+
+    async function triggerPwaInstall() {
+      if (deferredInstallPrompt) {
+        try {
+          deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice;
+          if (choice.outcome === "accepted") {
+            showAppToast("Installing Expense Studio...");
+          }
+          deferredInstallPrompt = null;
+          updatePwaUi();
+        } catch {
+          showAppToast("Use your browser menu to Add to Home Screen.");
+        }
+        return;
+      }
+
+      // Show tailored manual instructions for iOS Safari / Android Chrome / Desktop
+      const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (isIos) {
+        pwaGuideBoxEl.innerHTML =
+          `<strong>Install on iPhone / iPad (Safari):</strong><br>` +
+          `1. Tap the <strong>Share</strong> button (square with arrow) at the bottom.<br>` +
+          `2. Scroll down and tap <strong>Add to Home Screen</strong>.<br>` +
+          `3. Tap <strong>Add</strong> — Expense Studio will open full-screen like a native app!`;
+      } else if (isMobileDevice()) {
+        pwaGuideBoxEl.innerHTML =
+          `<strong>Install on Android (Chrome):</strong><br>` +
+          `1. Tap the <strong>⋮ Menu</strong> button at the top-right.<br>` +
+          `2. Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.<br>` +
+          `3. Confirm to launch Expense Studio from your home screen.`;
+      } else {
+        pwaGuideBoxEl.innerHTML =
+          `<strong>Install on Laptop / Desktop (Chrome / Edge):</strong><br>` +
+          `1. Deploy this file on HTTPS (Vercel, Netlify, or GitHub Pages).<br>` +
+          `2. Click the <strong>Install icon</strong> in the browser address bar or open <strong>Menu → Save and Share → Install</strong>.`;
+      }
+      pwaGuideBoxEl.classList.toggle("visible");
+    }
+
+    function initPwa() {
+      try {
+        const icon192 = generatePwaIconDataUrl(192);
+        const icon512 = generatePwaIconDataUrl(512);
+        if (appleTouchIconEl) appleTouchIconEl.href = icon192;
+
+        const manifestData = {
+          name: "Expense Studio",
+          short_name: "Expense Studio",
+          description: "Personal expense splitter with GST/tip, smart rounding, instant UPI QR codes & PNG receipts.",
+          start_url: location.href.split("#")[0],
+          display: "standalone",
+          orientation: "portrait-primary",
+          background_color: state.darkMode ? "#0c111d" : "#eef2f8",
+          theme_color: state.darkMode ? "#0c111d" : "#eef2f8",
+          icons: [
+            { src: icon192, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+            { src: icon512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifestData)], { type: "application/manifest+json" });
+        const manifestUrl = URL.createObjectURL(manifestBlob);
+        if (pwaManifestLinkEl) pwaManifestLinkEl.href = manifestUrl;
+      } catch (err) {
+        console.warn("PWA manifest setup skipped:", err);
+      }
+
+      // Safely register external sw.js when hosted over HTTPS or localhost (127.0.0.1)
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        updatePwaUi();
+      });
+
+      window.addEventListener("appinstalled", () => {
+        deferredInstallPrompt = null;
+        updatePwaUi();
+        showAppToast("Expense Studio installed on your device!");
+      });
+
+      window.addEventListener("online", updateOnlineStatus);
+      window.addEventListener("offline", updateOnlineStatus);
+
+      pwaBannerInstallBtnEl.addEventListener("click", triggerPwaInstall);
+      pwaSettingsInstallBtnEl.addEventListener("click", triggerPwaInstall);
+
+      updateOnlineStatus();
+      updatePwaUi();
+    }
+
+    function showView(target) {
+      const openSettings = target === "settings";
+      state.settingsOpen = openSettings;
+      mainViewEl.classList.toggle("view-hidden", openSettings);
+      settingsViewEl.classList.toggle("view-hidden", !openSettings);
+
+      const activeEl = openSettings ? settingsViewEl : mainViewEl;
+      activeEl.classList.remove("view-enter");
+      void activeEl.offsetWidth;
+      activeEl.classList.add("view-enter");
+
+      if (openSettings) {
+        cloudPromptToastEl.classList.remove("visible");
+        fabSettingsBtnEl.classList.add("active");
+        fabSettingsBtnEl.innerHTML = ICONS.close;
+        fabSettingsBtnEl.setAttribute("aria-label", "Back to Expense Studio");
+      } else {
+        fabSettingsBtnEl.classList.remove("active");
+        fabSettingsBtnEl.innerHTML = ICONS.gear;
+        fabSettingsBtnEl.setAttribute("aria-label", "Open Settings");
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function openUpiModal() {
+      if (!state.currentUpiUri) return;
+      renderQrToCanvas(state.currentUpiUri, upiModalQrCanvasEl, 204);
+      upiModalMetaEl.textContent = `Pay ₹${state.currentUpiAmount.toFixed(2)} to ${state.upiId.trim()}`;
+      upiModalBackdropEl.classList.add("open");
+    }
+
+    function closeUpiModal() {
+      upiModalBackdropEl.classList.remove("open");
+    }
+
+    /* =========================================================
+       EVENT LISTENERS
+       ========================================================= */
+    document.querySelectorAll("#currencyPills .currency-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.currency = btn.dataset.curr;
+        document.querySelectorAll("#currencyPills .currency-btn").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        updateTaxPreview();
+        updateAllocationBar();
+        calculateSplit(false);
+      });
+    });
+
+    document.querySelectorAll("#taxPills .tax-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.taxMode = btn.dataset.tax;
+        document.querySelectorAll("#taxPills .tax-pill").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        customTaxWrapEl.classList.toggle("visible", state.taxMode === "custom");
+        updateTaxPreview();
+        updateAllocationBar();
+        calculateSplit(false);
+      });
+    });
+
+    document.querySelectorAll("#splitModeTrack .seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.splitMode = btn.dataset.mode;
+        document.querySelectorAll("#splitModeTrack .seg-btn").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        customSplitPanelEl.classList.toggle("visible", state.splitMode === "custom");
+        if (state.splitMode === "custom") {
+          syncCustomPeopleCount();
+          const sum = state.customPeople.reduce((a, p) => a + (parseFloat(p.value) || 0), 0);
+          if (sum === 0) autoFillCustomEqual();
+        }
+        calculateSplit(false);
+      });
+    });
+
+    document.querySelectorAll("#customTypeTrack .seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.customType = btn.dataset.ctype;
+        document.querySelectorAll("#customTypeTrack .seg-btn").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        autoFillCustomEqual();
+      });
+    });
+
+    autoFillEqualBtnEl.addEventListener("click", autoFillCustomEqual);
+
+    document.querySelectorAll("#roundingTrack .seg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.rounding = btn.dataset.round;
+        document.querySelectorAll("#roundingTrack .seg-btn").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        calculateSplit(false);
+      });
+    });
+
+    expenseNameEl.addEventListener("input", () => calculateSplit(false));
+    billAmountEl.addEventListener("input", () => {
+      updateTaxPreview();
+      updateAllocationBar();
+      calculateSplit(false);
+    });
+    peopleCountEl.addEventListener("input", () => {
+      syncCustomPeopleCount();
+      calculateSplit(false);
+    });
+    customTaxInputEl.addEventListener("input", () => {
+      updateTaxPreview();
+      updateAllocationBar();
+      calculateSplit(false);
+    });
+
+    upiCollapseTriggerEl.addEventListener("click", () => {
+      upiCollapsibleEl.classList.toggle("open");
+    });
+
+    function persistUpiProfile() {
+      state.upiId = upiIdInputEl.value.trim();
+      state.upiName = upiNameInputEl.value.trim();
+      try {
+        localStorage.setItem(UPI_STORAGE_KEY, JSON.stringify({
+          upiId: state.upiId,
+          upiName: state.upiName
+        }));
+      } catch {}
+      updateUpiCard();
+    }
+
+    upiIdInputEl.addEventListener("input", persistUpiProfile);
+    upiNameInputEl.addEventListener("input", persistUpiProfile);
+
+    splitBtnEl.addEventListener("click", () => calculateSplit(true));
+
+    copySummaryBtnEl.addEventListener("click", async () => {
+      if (!state.lastSummaryText) return;
+      const ok = await copyTextReliable(state.lastSummaryText);
+      if (ok) flashButtonFeedback(copySummaryBtnEl, "Copied!");
+    });
+
+    whatsappShareBtnEl.addEventListener("click", () => {
+      if (!state.lastSummaryText) return;
+      const url = `https://wa.me/?text=${encodeURIComponent(state.lastSummaryText)}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    });
+
+    saveReceiptBtnEl.addEventListener("click", exportReceiptPng);
+
+    payViaUpiBtnEl.addEventListener("click", () => {
+      if (!state.currentUpiUri) return;
+      if (isMobileDevice()) {
+        window.location.href = state.currentUpiUri;
+      } else {
+        qrFrameEl.classList.add("pulse-highlight");
+        setTimeout(() => qrFrameEl.classList.remove("pulse-highlight"), 700);
+        openUpiModal();
+      }
+    });
+
+    copyUpiIdBtnEl.addEventListener("click", async () => {
+      if (!state.upiId.trim()) return;
+      const ok = await copyTextReliable(state.upiId.trim());
+      if (ok) {
+        flashButtonFeedback(copyUpiIdBtnEl, "UPI Copied!");
+        upiInlineFeedbackEl.textContent = `Copied ${state.upiId.trim()} — paste in GPay, PhonePe, or Paytm.`;
+        setTimeout(() => { upiInlineFeedbackEl.textContent = ""; }, 3000);
+      }
+    });
+
+    upiModalCopyBtnEl.addEventListener("click", async () => {
+      if (!state.upiId.trim()) return;
+      const ok = await copyTextReliable(state.upiId.trim());
+      if (ok) flashButtonFeedback(upiModalCopyBtnEl, "Copied!");
+    });
+
+    upiModalDoneBtnEl.addEventListener("click", closeUpiModal);
+    upiModalBackdropEl.addEventListener("click", (e) => {
+      if (e.target === upiModalBackdropEl) closeUpiModal();
+    });
+
+    clearHistoryBtnEl.addEventListener("click", () => {
+      saveHistoryList([]);
+      renderHistory();
+      showAppToast("All local split history cleared.");
+    });
+
+    fabSettingsBtnEl.addEventListener("click", () => {
+      showView(state.settingsOpen ? "main" : "settings");
+    });
+    backToStudioBtnEl.addEventListener("click", () => showView("main"));
+    darkModeToggleEl.addEventListener("change", (e) => applyTheme(e.target.checked, true));
+
+    promptKeepLocalBtnEl.addEventListener("click", () => {
+      cloudPromptToastEl.classList.remove("visible");
+      try {
+        sessionStorage.setItem(SKIP_PROMPT_KEY, "1");
+      } catch {}
+      showAppToast("Saved in local storage on this device.");
+    });
+
+    promptDismissBtnEl.addEventListener("click", () => {
+      cloudPromptToastEl.classList.remove("visible");
+    });
+
+    promptPolicyBtnEl.addEventListener("click", () => {
+      cloudPromptToastEl.classList.remove("visible");
+      showView("settings");
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (upiModalBackdropEl.classList.contains("open")) {
+          closeUpiModal();
+        } else if (state.settingsOpen) {
+          showView("main");
+        }
+      }
+    });
+
+    /* =========================================================
+       INITIALIZATION
+       ========================================================= */
+    function initApp() {
+      try {
+        const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+        applyTheme(savedTheme === "dark", false);
+      } catch {}
+
+      try {
+        const savedUpi = localStorage.getItem(UPI_STORAGE_KEY);
+        if (savedUpi) {
+          const parsed = JSON.parse(savedUpi);
+          state.upiId = parsed.upiId || "";
+          state.upiName = parsed.upiName || "";
+          upiIdInputEl.value = state.upiId;
+          upiNameInputEl.value = state.upiName;
+        }
+      } catch {}
+
+      syncCustomPeopleCount();
+      updateTaxPreview();
+      calculateSplit(false);
+      renderHistory();
+      initPwa();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
