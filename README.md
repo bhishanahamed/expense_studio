@@ -10,6 +10,17 @@
 
 ---
 
+## What Is This Project Used For?
+
+Expense Studio helps you split shared expenses quickly and fairly without spreadsheets, sign-ups, or ads. Common use cases include:
+
+- **Dining & outings** — Split restaurant bills, pizza nights, or cafe orders with GST/tip included.
+- **Group trips & cabs** — Divide hotel costs, fuel, or ride fares equally or with custom shares per person.
+- **Roommates & shared groceries** — Track uneven splits by exact amount or percentage.
+- **Instant settlements** — Generate a scannable UPI QR code for the exact amount each person owes and share the breakdown on WhatsApp or as a PNG receipt.
+
+---
+
 ## Features
 
 - **Equal & Custom Splits** — Split bills equally or customize per person **by amount** or **by percentage** (up to 50 people) with a live allocation tracker and one-click *Auto-Fill Equal*.
